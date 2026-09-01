@@ -583,19 +583,21 @@ def parse_it_original():
                 continue
             
             if el.name == 'h3':
-                if current_section and current_lines:
-                    canto_list.append({
-                        "section": current_section,
-                        "number": current_canto,
-                        "title": f"{current_section} \u2022 Canto {INT_TO_ROMAN.get(current_canto, current_canto)}",
-                        "global_number": global_num,
-                        "lines": current_lines,
-                        "notes": [],
-                    })
-                
                 h3_text = el.get_text().strip()
                 match = re.match(r'(Inferno|Purgatorio|Paradiso)\s*[\u2022\u00b7]\s*Canto\s+(\w+)', h3_text)
                 if match:
+                    # Confirmed canto header: flush the previous canto before starting a new one.
+                    # (Only flush on a real match — a stray non-canto <h3> must not duplicate
+                    # the last canto.)
+                    if current_section and current_lines:
+                        canto_list.append({
+                            "section": current_section,
+                            "number": current_canto,
+                            "title": f"{current_section} \u2022 Canto {INT_TO_ROMAN.get(current_canto, current_canto)}",
+                            "global_number": global_num,
+                            "lines": current_lines,
+                            "notes": [],
+                        })
                     current_section = match.group(1)
                     canto_roman = match.group(2)
                     current_canto = ROMAN_TO_INT.get(canto_roman.upper(), 0)
