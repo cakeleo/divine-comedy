@@ -362,6 +362,7 @@ body.bionic .bionic-bold { font-weight: 700; }
     </select>
     <span class="sep"></span>
     <button class="icon-btn" id="illus-btn" title="Показать/скрыть иллюстрации">🖼</button>
+    <button class="icon-btn" id="fs-btn" title="Полный экран" style="margin-left:auto">⛶</button>
   </div>
   <div id="panes"></div>
 </div>
@@ -1051,6 +1052,32 @@ document.addEventListener('keydown', e => {
 $('#illus-btn').addEventListener('click', () => {
   toggleIllustrations(!S.showIllustrations);
 });
+
+// ============ Fullscreen ============
+$('#fs-btn').addEventListener('click', () => {
+  const fsEl = document.fullscreenElement
+    || document.webkitFullscreenElement;
+  if (!fsEl) {
+    const de = document.documentElement;
+    const p = de.requestFullscreen
+      || de.webkitRequestFullscreen;
+    if (p) { try { p.call(de); } catch (e) {} }
+  } else {
+    const p = document.exitFullscreen
+      || document.webkitExitFullscreen;
+    if (p) { try { p.call(document); } catch (e) {} }
+  }
+});
+
+document.addEventListener('fullscreenchange', updateFsBtn);
+document.addEventListener('webkitfullscreenchange', updateFsBtn);
+
+function updateFsBtn() {
+  const active = !!(document.fullscreenElement
+    || document.webkitFullscreenElement);
+  const btn = $('#fs-btn');
+  if (btn) btn.classList.toggle('active', active);
+}
 
 init();
 </script>
