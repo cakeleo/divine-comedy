@@ -36,9 +36,9 @@ python3 build_standalone.py
 # Open deploy/index.html in any browser — no server needed
 ```
 
-Deploy the `deploy/` folder (built by `build_standalone.py`) to the local debilan
-server. Build locally, then copy `deploy/` to the served location (friend-sites CF
-tunnel, `/static`). No server-side build step.
+Deploy the `deploy/` folder (built by `build_standalone.py`) locally — Caddy serves
+it at dante.leocake.com. Build locally, then copy `deploy/` into the served
+location. No server-side build step.
 
 ## Public domain
 
