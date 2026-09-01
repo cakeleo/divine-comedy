@@ -28,6 +28,7 @@ def get_books():
     """List all available books with metadata."""
     result = {}
     for bid, book in books.items():
+        cantos = book["cantos"]
         result[bid] = {
             "id": book["id"],
             "title": book["title"],
@@ -37,8 +38,9 @@ def get_books():
             "description": book.get("description", ""),
             "has_notes": book.get("has_notes", False),
             "has_images": book.get("has_images", False),
-            "canto_count": len(book["cantos"]),
-            "sections": list(set(c["section"] for c in book["cantos"])),
+            "canto_count": len(cantos),
+            "total_lines": sum(len(c["lines"]) for c in cantos),
+            "sections": sorted({c["section"] for c in cantos}),
         }
     return jsonify(result)
 
