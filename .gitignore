@@ -5,3 +5,6 @@ epubs/
 deploy/
 *.pyc
 .DS_Store
+
+# Separate self-contained repo (github deploy reader) — kept its own history
+github/
