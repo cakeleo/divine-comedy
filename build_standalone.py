@@ -97,15 +97,26 @@ html = re.sub(r'<link href="https://fonts.googleapis.com[^"]*"[^>]*>\s*', '', ht
 # JSON has paths like /en_images/xxx.jpg → en_images/xxx.jpg (relative)
 html = html.replace('"/en_images/', '"en_images/')
 
+# Sync images: always reconcile static/en_images -> deploy/en_images
+# (copy/update all, remove stale files no longer in source)
 import shutil, os
 
-# Ensure deploy/en_images exists
-os.makedirs('deploy/en_images', exist_ok=True)
-if not os.listdir('deploy/en_images'):
-    src = 'static/en_images'
-    if os.path.exists(src):
-        for f in os.listdir(src):
-            shutil.copy2(os.path.join(src, f), os.path.join('deploy/en_images', f))
+DEPLOY_IMG = 'deploy/en_images'
+os.makedirs(DEPLOY_IMG, exist_ok=True)
+src_dir = 'static/en_images'
+if os.path.isdir(src_dir):
+    src_files = set(os.listdir(src_dir))
+    for f in src_files:
+        shutil.copy2(os.path.join(src_dir, f), os.path.join(DEPLOY_IMG, f))
+    dest_files = set(os.listdir(DEPLOY_IMG))
+    for stale in dest_files - src_files:
+        stale_path = os.path.join(DEPLOY_IMG, stale)
+        os.remove(stale_path)
+        print(f'Removed stale image: {stale}')
+else:
+    # No source images: clear dest to avoid serving stale images
+    for f in os.listdir(DEPLOY_IMG):
+        os.remove(os.path.join(DEPLOY_IMG, f))
 
 with open('deploy/index.html', 'w') as f:
     f.write(html)
