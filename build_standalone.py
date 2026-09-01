@@ -21,10 +21,11 @@ for bid, b in books.items():
         'translator': b.get('translator'),
         'language': b['language'],
         'description': b.get('description', ''),
-        'cantos_count': len(cantos),
-        'total_lines': total_lines,
         'has_notes': b.get('has_notes', False),
         'has_images': b.get('has_images', False),
+        'canto_count': len(cantos),
+        'total_lines': total_lines,
+        'sections': sorted({c.get('section') for c in cantos if c.get('section')}),
     }
 
 # Build canto list for each book (what /api/books/{id}/cantos returns)
