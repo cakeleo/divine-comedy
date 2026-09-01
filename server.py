@@ -8,7 +8,9 @@ from flask import Flask, jsonify, send_from_directory, request
 
 app = Flask(__name__, static_folder="static", static_url_path="")
 
-DATA_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+DATA_DIR = os.path.join(BASE_DIR, "data")
+STATIC_DIR = os.path.join(BASE_DIR, "static")
 BOOKS_PATH = os.path.join(DATA_DIR, "books.json")
 
 # Load books on startup
@@ -18,7 +20,7 @@ with open(BOOKS_PATH, 'r', encoding='utf-8') as f:
 
 @app.route("/")
 def index():
-    return send_from_directory("static", "index.html")
+    return send_from_directory(STATIC_DIR, "index.html")
 
 
 @app.route("/api/books")
@@ -119,6 +121,8 @@ def get_canto_by_section(book_id, section, number):
 def search():
     """Simple search across all books."""
     q = request.args.get("q", "").lower()
+    if len(q) > 200:
+        q = q[:200]
     if not q or len(q) < 2:
         return jsonify([])
     
@@ -155,6 +159,7 @@ def search():
 
 
 if __name__ == "__main__":
+    debug = os.environ.get("FLASK_DEBUG") == "1"
     print("Starting Divine Comedy Reader server...")
     print("Open http://localhost:5000 in your browser")
-    app.run(host="0.0.0.0", port=5000, debug=True)
+    app.run(host="0.0.0.0", port=5000, debug=debug)
