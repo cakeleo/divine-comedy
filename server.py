@@ -164,4 +164,4 @@ if __name__ == "__main__":
     debug = os.environ.get("FLASK_DEBUG") == "1"
     print("Starting Divine Comedy Reader server...")
     print("Open http://localhost:5000 in your browser")
-    app.run(host="0.0.0.0", port=5000, debug=debug)
+    app.run(host="127.0.0.1", port=5000, debug=debug)
