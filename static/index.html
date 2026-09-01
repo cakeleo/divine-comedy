@@ -65,8 +65,6 @@ html, body { height: 100%; font-family: var(--font-base); background: var(--bg);
 #toolbar select.small { min-width: 80px; }
 #toolbar button.add-btn { background: var(--accent); border-color: var(--accent); font-weight: bold; color: #fff; }
 #toolbar .sep { width: 1px; height: 18px; background: var(--toolbar-sep); }
-#toolbar .sync-btn { font-size: 18px; color: var(--accent-light); cursor: pointer; white-space: nowrap; padding: 2px 6px; border-radius: 3px; }
-#toolbar .sync-btn.off { color: var(--toolbar-input-border); opacity: 0.5; }
 #toolbar .nav-btn { font-size: 18px; padding: 2px 8px; line-height: 1; }
 #toolbar .app-title { color: var(--accent-light); font-weight: bold; margin-right: 12px; font-size: 17px; letter-spacing: 1px; }
 #toolbar .icon-btn { font-size: 18px; padding: 2px 6px; background: none; border: 1px solid var(--toolbar-input-border); cursor: pointer; border-radius: 3px; color: var(--toolbar-text); }
@@ -202,6 +200,7 @@ body.bionic .bionic-bold { font-weight: 700; }
 #lightbox .lb-zoom-ctrl button:hover { background: rgba(255,255,255,0.3); color: #fff; }
 #lightbox .lb-zoom-ctrl .lb-zoom-label {
   color: #b0a898; font-size: 14px; min-width: 48px; text-align: center;
+  cursor: pointer;
 }
 #lightbox .lb-img-wrap {
   max-width: 92vw; max-height: 82vh; overflow: visible;
@@ -245,7 +244,7 @@ body.bionic .bionic-bold { font-weight: 700; }
   }
   #toolbar .app-title { display: none; }
   #toolbar select { font-size: 15px; min-width: 90px; padding: 5px 6px; }
-  #toolbar .icon-btn, #toolbar .nav-btn, #toolbar .sync-btn {
+  #toolbar .icon-btn, #toolbar .nav-btn {
     font-size: 22px; padding: 5px 10px; min-width: 36px; min-height: 36px;
     display: flex; align-items: center; justify-content: center;
   }
@@ -308,7 +307,7 @@ body.bionic .bionic-bold { font-weight: 700; }
   }
   #toolbar .app-title { display: none; }
   #toolbar select { font-size: 15px; min-width: 90px; padding: 5px 6px; }
-  #toolbar .icon-btn, #toolbar .nav-btn, #toolbar .sync-btn {
+  #toolbar .icon-btn, #toolbar .nav-btn {
     font-size: 22px; padding: 5px 10px; min-width: 36px; min-height: 36px;
     display: flex; align-items: center; justify-content: center;
   }
@@ -354,8 +353,6 @@ body.bionic .bionic-bold { font-weight: 700; }
     <select id="canto-select"></select>
     <button class="nav-btn secondary" id="next-btn" title="След. песнь (Alt+→)">▶</button>
     <span class="sep"></span>
-    <span class="sync-btn on" id="sync-btn" title="Синхронная прокрутка">⟳</span>
-    <span class="sep"></span>
     <button class="icon-btn" id="bionic-btn" title="Bionic reading">Br</button>
     <select class="small" id="size-select">
       <option value="sm">A</option>
@@ -385,7 +382,6 @@ body.bionic .bionic-bold { font-weight: 700; }
 const S = {
   books: {},
   currentGlobalCanto: 1,
-  syncScroll: true,
   bionic: false,
   size: 'md',
   textBook: 'ru_lozinsky',
@@ -445,7 +441,6 @@ async function init() {
   try {
     const savedCanto = localStorage.getItem('currentCanto');
     if (savedCanto) S.currentGlobalCanto = +savedCanto;
-    S.syncScroll = localStorage.getItem('syncScroll') !== 'off';
     S.bionic = localStorage.getItem('bionic') === 'on';
     S.size = localStorage.getItem('size') || 'md';
     S.textBook = localStorage.getItem('textBook') || 'ru_lozinsky';
@@ -460,9 +455,6 @@ async function init() {
 
     render();
     await reloadAll();
-
-    const btn = $('#sync-btn');
-    btn.className = 'sync-btn ' + (S.syncScroll ? 'on' : 'off');
   } catch(e) {
     $('#panes').innerHTML = '<div class="empty-state">Ошибка: ' + esc(e.message) + '</div>';
   }
@@ -649,7 +641,6 @@ async function loadPane(idx) {
   if (idx === PANE_TEXT) {
     body.onscroll = () => {
       localStorage.setItem(key, body.scrollTop);
-      if (S.syncScroll) syncFromSource(idx, body);
     };
   }
 
@@ -878,28 +869,6 @@ function highlightLinesForNote(lineRefs, clickedNote) {
   }
 }
 
-// ============ Scroll sync (from text pane) ============
-let syncTimer = null;
-let isSyncing = false;
-
-function syncFromSource(srcIdx, srcBody) {
-  if (isSyncing) return;
-  clearTimeout(syncTimer);
-  syncTimer = setTimeout(() => {
-    const maxScroll = srcBody.scrollHeight - srcBody.clientHeight;
-    if (maxScroll <= 0) return;
-    const ratio = srcBody.scrollTop / maxScroll;
-
-    isSyncing = true;
-    document.querySelectorAll('.pane-body').forEach(body => {
-      if (body === srcBody) return;
-      const m = body.scrollHeight - body.clientHeight;
-      if (m > 0) body.scrollTop = Math.round(ratio * m);
-    });
-    setTimeout(() => { isSyncing = false; }, 60);
-  }, 150);
-}
-
 // ============ Resize ============
 function initResize() {
   $$('.resize-handle').forEach(h => {
@@ -1000,6 +969,13 @@ function zoomLightbox(dir) {
   applyLightboxTransform();
 }
 
+$('#lb-zoom-label').addEventListener('click', () => {
+  LIGHTBOX.zoom = 1;
+  LIGHTBOX.panX = 0;
+  LIGHTBOX.panY = 0;
+  applyLightboxTransform();
+});
+
 document.addEventListener('mousemove', e => {
   if (!LIGHTBOX.dragging) return;
   LIGHTBOX.panX = LIGHTBOX.startPanX + (e.clientX - LIGHTBOX.dragStartX);
@@ -1042,13 +1018,6 @@ $('#size-select').addEventListener('change', function() {
   applySettings();
 });
 
-// ============ Sync toggle ============
-$('#sync-btn').addEventListener('click', function() {
-  S.syncScroll = !S.syncScroll;
-  localStorage.setItem('syncScroll', S.syncScroll ? 'on' : 'off');
-  this.className = 'sync-btn ' + (S.syncScroll ? 'on' : 'off');
-});
-
 // ============ Navigation ============
 $('#prev-btn').addEventListener('click', () => {
   if (S.currentGlobalCanto > 0) setCanto(S.currentGlobalCanto - 1);
@@ -1058,12 +1027,13 @@ $('#next-btn').addEventListener('click', () => {
 });
 
 document.addEventListener('keydown', e => {
-  if (e.altKey) {
-    if (e.key === 'ArrowLeft' && S.currentGlobalCanto > 0) {
-      setCanto(S.currentGlobalCanto - 1);
-    } else if (e.key === 'ArrowRight' && S.currentGlobalCanto < 100) {
-      setCanto(S.currentGlobalCanto + 1);
-    }
+  if (document.getElementById('lightbox').classList.contains('open')) return;
+  const t = e.target;
+  if (t && (t.tagName === 'INPUT' || t.tagName === 'SELECT' || t.tagName === 'TEXTAREA')) return;
+  if (e.key === 'ArrowLeft' && S.currentGlobalCanto > 1) {
+    setCanto(S.currentGlobalCanto - 1);
+  } else if (e.key === 'ArrowRight' && S.currentGlobalCanto < 100) {
+    setCanto(S.currentGlobalCanto + 1);
   }
 });
 
