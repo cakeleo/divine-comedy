@@ -36,11 +36,9 @@ python3 build_standalone.py
 # Open deploy/index.html in any browser — no server needed
 ```
 
-Deploy the `deploy/` folder anywhere static files are served (Netlify, GitHub Pages, nginx, etc.).
-
-## Netlify
-
-Connect the repo to Netlify. Build settings are in `netlify.toml` — no configuration needed. The `deploy/` folder is built and published automatically.
+Deploy the `deploy/` folder (built by `build_standalone.py`) to the local debilan
+server. Build locally, then copy `deploy/` to the served location (friend-sites CF
+tunnel, `/static`). No server-side build step.
 
 ## Public domain
 
