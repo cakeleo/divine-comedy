@@ -1,0 +1,7 @@
+venv/
+__pycache__/
+backups/
+epubs/
+deploy/
+*.pyc
+.DS_Store
