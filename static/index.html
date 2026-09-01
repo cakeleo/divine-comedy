@@ -888,10 +888,15 @@ function syncFromSource(srcIdx, srcBody) {
   syncTimer = setTimeout(() => {
     const maxScroll = srcBody.scrollHeight - srcBody.clientHeight;
     if (maxScroll <= 0) return;
-    const ratio = maxScroll > 0 ? srcBody.scrollTop / maxScroll : 0;
+    const ratio = srcBody.scrollTop / maxScroll;
 
     isSyncing = true;
-    isSyncing = false;
+    document.querySelectorAll('.pane-body').forEach(body => {
+      if (body === srcBody) return;
+      const m = body.scrollHeight - body.clientHeight;
+      if (m > 0) body.scrollTop = Math.round(ratio * m);
+    });
+    setTimeout(() => { isSyncing = false; }, 60);
   }, 150);
 }
 
