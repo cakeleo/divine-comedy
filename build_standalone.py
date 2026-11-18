@@ -118,6 +118,14 @@ else:
     for f in os.listdir(DEPLOY_IMG):
         os.remove(os.path.join(DEPLOY_IMG, f))
 
+# Sync PWA assets (icons + manifest) into deploy/
+for name in ('apple-touch-icon.png', 'icon-192.png', 'icon-512.png', 'manifest.json'):
+    src = os.path.join('static', name)
+    if os.path.isfile(src):
+        os.makedirs('deploy', exist_ok=True)
+        shutil.copy2(src, os.path.join('deploy', name))
+        print(f'Copied: {name}')
+
 with open('deploy/index.html', 'w') as f:
     f.write(html)
 
