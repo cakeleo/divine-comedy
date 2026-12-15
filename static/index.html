@@ -1077,11 +1077,12 @@ function updateFsBtn() {
 }
 
 let paneIndex = 0;
+let paneScrollLockUntil = 0;
 const carouselMQ = window.matchMedia('(max-width: 900px), (max-width: 1024px) and (orientation: portrait)');
 function inCarousel() { return carouselMQ.matches; }
 const panesEl = $('#panes');
 panesEl.addEventListener('scroll', () => {
-  if (inCarousel()) {
+  if (inCarousel() && Date.now() >= paneScrollLockUntil) {
     paneIndex = Math.round(panesEl.scrollLeft / Math.max(1, panesEl.clientWidth));
   }
 }, { passive: true });
@@ -1093,13 +1094,16 @@ function realignPanes() {
   paneIndex = Math.max(0, Math.min(paneIndex, Math.max(0, count - 1)));
   const old = p.style.scrollBehavior;
   p.style.scrollBehavior = 'auto';
+  paneScrollLockUntil = Date.now() + 400;
   p.scrollLeft = paneIndex * p.clientWidth;
   p.style.scrollBehavior = old;
+  paneScrollLockUntil = Date.now() + 400;
 }
 
 let viewportResizeTimer;
 function schedulePaneRealign() {
   clearTimeout(viewportResizeTimer);
+  paneScrollLockUntil = Date.now() + 1500;
   viewportResizeTimer = setTimeout(() => {
     realignPanes();
     requestAnimationFrame(realignPanes);
