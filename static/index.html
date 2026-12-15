@@ -1078,17 +1078,20 @@ function updateFsBtn() {
 
 let paneIndex = 0;
 let paneScrollLockUntil = 0;
+let stableW = window.innerWidth, stableH = window.innerHeight;
 const carouselMQ = window.matchMedia('(max-width: 900px), (max-width: 1024px) and (orientation: portrait)');
 function inCarousel() { return carouselMQ.matches; }
 const panesEl = $('#panes');
 panesEl.addEventListener('scroll', () => {
-  if (inCarousel() && Date.now() >= paneScrollLockUntil) {
+  if (inCarousel() && Date.now() >= paneScrollLockUntil && window.innerWidth === stableW && window.innerHeight === stableH) {
     paneIndex = Math.round(panesEl.scrollLeft / Math.max(1, panesEl.clientWidth));
   }
 }, { passive: true });
 
 function realignPanes() {
   const p = document.getElementById('panes');
+  stableW = window.innerWidth;
+  stableH = window.innerHeight;
   if (!inCarousel()) return;
   const count = p.querySelectorAll('.pane').length;
   paneIndex = Math.max(0, Math.min(paneIndex, Math.max(0, count - 1)));
