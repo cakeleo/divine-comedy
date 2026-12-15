@@ -249,7 +249,7 @@ body.bionic .bionic-bold { font-weight: 700; }
   text-transform: uppercase; letter-spacing: 0.5px;
 }
 
-@media (max-width: 800px) {
+@media (max-width: 900px), (max-width: 1024px) and (orientation: portrait) {
   #toolbar {
     flex-wrap: nowrap; gap: 5px; padding: 5px 8px; overflow-x: auto;
     padding-bottom: calc(5px + env(safe-area-inset-bottom));
@@ -1077,16 +1077,18 @@ function updateFsBtn() {
 }
 
 let paneIndex = 0;
+const carouselMQ = window.matchMedia('(max-width: 900px), (max-width: 1024px) and (orientation: portrait)');
+function inCarousel() { return carouselMQ.matches; }
 const panesEl = $('#panes');
 panesEl.addEventListener('scroll', () => {
-  if (window.innerWidth <= 800) {
+  if (inCarousel()) {
     paneIndex = Math.round(panesEl.scrollLeft / Math.max(1, panesEl.clientWidth));
   }
 }, { passive: true });
 
 function realignPanes() {
   const p = document.getElementById('panes');
-  if (window.innerWidth > 800) return;
+  if (!inCarousel()) return;
   const count = p.querySelectorAll('.pane').length;
   paneIndex = Math.max(0, Math.min(paneIndex, Math.max(0, count - 1)));
   const old = p.style.scrollBehavior;
@@ -1109,6 +1111,9 @@ window.addEventListener('resize', schedulePaneRealign);
 window.addEventListener('orientationchange', schedulePaneRealign);
 if (window.visualViewport) {
   window.visualViewport.addEventListener('resize', schedulePaneRealign);
+}
+if (carouselMQ.addEventListener) {
+  carouselMQ.addEventListener('change', schedulePaneRealign);
 }
 
 updateFsVisibility();
