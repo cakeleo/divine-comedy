@@ -81,6 +81,7 @@ html, body { height: 100%; font-family: var(--font-base); background: var(--bg);
 #toolbar .icon-btn { width: 44px; height: 44px; padding: 0; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; background: none; border: 1px solid var(--toolbar-input-border); cursor: pointer; border-radius: 8px; color: var(--toolbar-text); }
 #toolbar .icon-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
 #toolbar .icon-btn:hover { border-color: var(--accent-light); }
+#lang-btn { font-size: 13px; font-weight: bold; letter-spacing: 0.5px; }
 #toolbar svg { width: 22px; height: 22px; display: block; }
 #toolbar button:active { transform: translateY(1px); }
 #fs-btn .fs-shrink { display: none; }
@@ -91,11 +92,11 @@ html, body { height: 100%; font-family: var(--font-base); background: var(--bg);
 #toolbar .tb-ctl select { min-width: 0; }
 #toolbar .tb-ctl.tb-hidden { display: none !important; }
 #toolbar.carousel .ctl-label { display: none; }
-#toolbar.carousel[data-active-pane="1"] .tb-ctl[data-ctl="text"],
-#toolbar.carousel[data-active-pane="2"] .tb-ctl[data-ctl="text"],
-#toolbar.carousel[data-active-pane="0"] .tb-ctl[data-ctl="notes"],
-#toolbar.carousel[data-active-pane="2"] .tb-ctl[data-ctl="notes"] { display: none; }
-@media (max-width: 1150px) { #toolbar .app-title { display: none; } }
+#toolbar.carousel[data-active-pane="notes"] .tb-ctl[data-ctl="text"],
+#toolbar.carousel[data-active-pane="illustrations"] .tb-ctl[data-ctl="text"],
+#toolbar.carousel[data-active-pane="text"] .tb-ctl[data-ctl="notes"],
+#toolbar.carousel[data-active-pane="illustrations"] .tb-ctl[data-ctl="notes"] { display: none; }
+@media (max-width: 1150px) { #toolbar .app-title, #toolbar .ctl-label { display: none; } #toolbar { gap: 8px; } }
 
 /* --- Panes --- */
 #panes { display: flex; flex: 1; overflow-y: hidden; min-height: 0; overscroll-behavior: none; }
@@ -324,7 +325,9 @@ body.bionic .bionic-bold { font-weight: 700; }
       <option value="xl">A+++</option>
     </select>
     <span class="sep"></span>
+    <button class="icon-btn" id="notes-btn" title="Показать/скрыть примечания"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 6h4"/><path d="M2 10h4"/><path d="M2 14h4"/><path d="M2 18h4"/><rect width="16" height="20" x="4" y="2" rx="2"/><path d="M9.5 8h5"/><path d="M9.5 12H16"/><path d="M9.5 16H14"/></svg></button>
     <button class="icon-btn" id="illus-btn" title="Показать/скрыть иллюстрации"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 11-1.296-1.296a2.4 2.4 0 0 0-3.408 0L11 16"/><path d="M4 8a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2"/><circle cx="13" cy="7" r="1" fill="currentColor"/><rect x="8" y="2" width="14" height="14" rx="2"/></svg></button>
+    <button class="icon-btn" id="lang-btn" title="Сменить язык">RU</button>
     <button class="icon-btn" id="fs-btn" title="Полный экран" style="margin-left:auto"><svg class="fs-expand" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></svg><svg class="fs-shrink" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3v3a2 2 0 0 1-2 2H3"/><path d="M21 8h-3a2 2 0 0 1-2-2V3"/><path d="M3 16h3a2 2 0 0 1 2 2v3"/><path d="M16 21v-3a2 2 0 0 1 2-2h3"/></svg></button>
   </div>
 </div>
@@ -335,9 +338,9 @@ body.bionic .bionic-bold { font-weight: 700; }
     <img id="lb-img" src="" alt="" draggable="false">
   </div>
   <div class="lb-zoom-ctrl">
-    <button onclick="zoomLightbox(-1)" title="Уменьшить">&minus;</button>
+    <button id="lb-zoom-out" onclick="zoomLightbox(-1)" title="Уменьшить">&minus;</button>
     <span class="lb-zoom-label" id="lb-zoom-label">100%</span>
-    <button onclick="zoomLightbox(1)" title="Увеличить">+</button>
+    <button id="lb-zoom-in" onclick="zoomLightbox(1)" title="Увеличить">+</button>
   </div>
 </div>
 
@@ -349,10 +352,13 @@ const S = {
   size: 'md',
   textBook: 'ru_lozinsky',
   notesFilter: 'all',
+  showNotes: true,
   showIllustrations: true,
+  lang: 'ru',
 };
 
 const _cantoCache = {};
+let _cantos = null;
 
 const PANE_TEXT = 0;
 const PANE_NOTES = 1;
@@ -362,6 +368,13 @@ const NOTE_COLORS = {
   ru_lozinsky: '#e5c07b',
   ru_mina: '#7aa2f7',
 };
+
+const I18N = {
+  ru: { docTitle:'Божественная комедия — читалка', prev:'Пред. песнь (Alt+←)', next:'След. песнь (Alt+→)', textLabel:'Текст', notesLabel:'Прим.', translation:'Перевод', notesFilter:'Фильтр примечаний', all:'Все', lozinsky:'Лозинский', min:'Мин', original:'Оригинал (IT)', notesToggle:'Показать/скрыть примечания', illusToggle:'Показать/скрыть иллюстрации', fullscreen:'Полный экран', langToggle:'Switch to English', zoomOut:'Уменьшить', zoomIn:'Увеличить', prefaces:'── Предисловия ──', canto:'Песнь ', inferno:'Ад', purgatorio:'Чистилище', paradiso:'Рай', preface:'Предисловие', notesTitle:'Примечания', linesSuffix:' строк', illusSuffix:' иллюстраций', notesSubA:' прим. (', notesSubB:' источника)', linePrefix:'Строка ', noNotesPreface:'Примечания отсутствуют для предисловий', noIllusCanto:'Нет иллюстраций для этой песни', noIllus:'Иллюстрации недоступны', noText:'Нет текста', noNotes:'Нет примечаний', errPrefix:'Ошибка: ', imgUnavailable:'Изображение недоступно', prefaceGroup:'── Предисловия ──' },
+  en: { docTitle:'Divina Commedia — reader', prev:'Prev canto (Alt+←)', next:'Next canto (Alt+→)', textLabel:'Text', notesLabel:'Notes', translation:'Translation', notesFilter:'Notes filter', all:'All', lozinsky:'Lozinsky', min:'Min', original:'Original (IT)', notesToggle:'Show/hide notes', illusToggle:'Show/hide illustrations', fullscreen:'Fullscreen', langToggle:'Переключить на русский', zoomOut:'Zoom out', zoomIn:'Zoom in', prefaces:'── Prefaces ──', canto:'Canto ', inferno:'Inferno', purgatorio:'Purgatorio', paradiso:'Paradiso', preface:'Preface', notesTitle:'Notes', linesSuffix:' lines', illusSuffix:' illustrations', notesSubA:' notes (', notesSubB:' sources)', linePrefix:'Line ', noNotesPreface:'No notes for prefaces', noIllusCanto:'No illustrations for this canto', noIllus:'Illustrations unavailable', noText:'No text', noNotes:'No notes', errPrefix:'Error: ', imgUnavailable:'Image unavailable', prefaceGroup:'── Prefaces ──' }
+};
+function t(k) { return (I18N[S.lang] || I18N.ru)[k]; }
+function sectionName(sec) { const m = { Inferno:t('inferno'), Purgatorio:t('purgatorio'), Paradiso:t('paradiso'), preface:t('preface') }; return m[sec] || sec; }
 
 const esc = s => { const d = document.createElement('div'); d.textContent = s; return d.innerHTML; };
 const $ = s => document.querySelector(s);
@@ -388,6 +401,29 @@ function applySettings() {
     ib.classList.toggle('active', S.showIllustrations);
     ib.style.opacity = S.showIllustrations ? '1' : '0.4';
   }
+
+  const nb = $('#notes-btn');
+  if (nb) { nb.classList.toggle('active', S.showNotes); nb.style.opacity = S.showNotes ? '1' : '0.4'; }
+}
+
+function applyLang() {
+  document.documentElement.lang = S.lang;
+  document.title = t('docTitle');
+  const lab = document.querySelector('.tb-ctl[data-ctl="text"] .ctl-label'); if (lab) lab.textContent = t('textLabel');
+  const lab2 = document.querySelector('.tb-ctl[data-ctl="notes"] .ctl-label'); if (lab2) lab2.textContent = t('notesLabel');
+  const setT = (id, v) => { const e = document.getElementById(id); if (e) e.title = v; };
+  setT('prev-btn', t('prev')); setT('next-btn', t('next')); setT('book-select', t('translation')); setT('notes-filter', t('notesFilter')); setT('notes-btn', t('notesToggle')); setT('illus-btn', t('illusToggle')); setT('fs-btn', t('fullscreen')); setT('lang-btn', t('langToggle')); setT('lb-zoom-out', t('zoomOut')); setT('lb-zoom-in', t('zoomIn'));
+  const lb = document.getElementById('lang-btn'); if (lb) lb.textContent = S.lang === 'ru' ? 'EN' : 'RU';
+  const nf = document.getElementById('notes-filter');
+  if (nf) nf.querySelectorAll('option').forEach(o => { if (o.value === 'all') o.textContent = t('all'); else if (o.value === 'ru_lozinsky') o.textContent = t('lozinsky'); else if (o.value === 'ru_mina') o.textContent = t('min'); });
+}
+function toggleLang() {
+  S.lang = S.lang === 'ru' ? 'en' : 'ru';
+  localStorage.setItem('lang', S.lang);
+  applyLang();
+  if (_cantos) buildCantoSelect(_cantos);
+  render();
+  reloadAll();
 }
 
 function bionicWord(text) {
@@ -409,30 +445,33 @@ async function init() {
     S.textBook = localStorage.getItem('textBook') || 'ru_lozinsky';
     S.notesFilter = localStorage.getItem('notesFilter') || 'all';
     S.showIllustrations = localStorage.getItem('showIllustrations') !== 'off';
+    S.showNotes = localStorage.getItem('showNotes') !== 'off';
+    S.lang = localStorage.getItem('lang') || 'ru';
 
     applySettings();
+    applyLang();
 
     S.books = await api('/api/books');
     const cantos = await api('/api/books/ru_lozinsky/cantos');
+    _cantos = cantos;
     buildCantoSelect(cantos);
 
     render();
     await reloadAll();
   } catch(e) {
-    $('#panes').innerHTML = '<div class="empty-state">Ошибка: ' + esc(e.message) + '</div>';
+    $('#panes').innerHTML = '<div class="empty-state">' + t('errPrefix') + esc(e.message) + '</div>';
   }
 }
 
 function buildCantoSelect(cantos) {
   const sel = $('#canto-select');
-  const names = { Inferno:'Ад', Purgatorio:'Чистилище', Paradiso:'Рай' };
   let h = '', cs = '';
   // Separate prefaces from cantos
   const prefaces = cantos.filter(c => c.section === 'preface');
   const regular = cantos.filter(c => c.section !== 'preface');
   // Add prefaces as first optgroup
   if (prefaces.length > 0) {
-    h += '<optgroup label="── Предисловия ──">';
+    h += '<optgroup label="' + t('prefaces') + '">';
     prefaces.forEach(c => {
       h += '<option value="' + c.global_number + '">' + c.title + '</option>';
     });
@@ -442,16 +481,14 @@ function buildCantoSelect(cantos) {
     if (c.section !== cs) {
       if (cs) h += '</optgroup>';
       cs = c.section;
-      h += '<optgroup label="── ' + (names[cs] || cs) + ' ──">';
+      h += '<optgroup label="── ' + sectionName(c.section) + ' ──">';
     }
-    h += '<option value="' + c.global_number + '">Песнь ' + c.number + '</option>';
+    h += '<option value="' + c.global_number + '">' + t('canto') + c.number + '</option>';
   }
   h += '</optgroup>';
   sel.innerHTML = h;
   sel.value = S.currentGlobalCanto;
-  sel.addEventListener('change', () => {
-    setCanto(+sel.value);
-  });
+  sel.onchange = () => setCanto(+sel.value);
 }
 
 function setCanto(n) {
@@ -463,43 +500,26 @@ function setCanto(n) {
 }
 
 async function reloadAll() {
-  await loadPane(PANE_NOTES);
   const tasks = [loadPane(PANE_TEXT)];
+  if (S.showNotes) tasks.push(loadPane(PANE_NOTES));
   if (S.showIllustrations) tasks.push(loadPane(PANE_ILLUSTRATIONS));
   await Promise.all(tasks);
 }
 
 // ============ Pane model ============
 
-// ============ Render (3 fixed panes) ============
+// ============ Render (optional panes) ============
 function render() {
   const isPreface = S.currentGlobalCanto === 0;
   const panesEl = $('#panes');
-  let h = '';
-
-  // Pane 0: Text
-  h += '<div class="pane" data-pane="0">' +
-    '<div class="pane-body" id="pb-0"><div class="loading">…</div></div>' +
-  '</div>\n';
-
-  h += '<div class="resize-handle" data-idx="0"></div>';
-
-  // Pane 1: Notes (all books combined)
-  h += '<div class="pane" data-pane="1">' +
-    '<div class="pane-body" id="pb-1"><div class="loading">…</div></div>' +
-  '</div>\n';
-
-  // Pane 2: Illustrations (optional)
-  if (S.showIllustrations) {
-    h += '<div class="resize-handle" data-idx="1"></div>';
-    h += '<div class="pane" data-pane="2">' +
-      '<div class="pane-body" id="pb-2"><div class="loading">…</div></div>' +
-    '</div>';
-  }
-
+  const parts = [];
+  parts.push('<div class="pane" data-pane="0"><div class="pane-body" id="pb-0"><div class="loading">…</div></div></div>');
+  if (S.showNotes) parts.push('<div class="pane" data-pane="1"><div class="pane-body" id="pb-1"><div class="loading">…</div></div></div>');
+  if (S.showIllustrations) parts.push('<div class="pane" data-pane="2"><div class="pane-body" id="pb-2"><div class="loading">…</div></div></div>');
+  let h = parts[0];
+  for (let i = 1; i < parts.length; i++) h += '<div class="resize-handle" data-idx="' + (i - 1) + '"></div>' + parts[i];
   panesEl.innerHTML = h;
   updateToolbarControls(isPreface);
-
   initResize();
   requestAnimationFrame(realignPanes);
   setTimeout(realignPanes, 120);
@@ -508,8 +528,8 @@ function render() {
 function updateToolbarControls(isPreface) {
   const bsel = document.getElementById('book-select');
   if (bsel) {
-    let opts = '<option value="ru_lozinsky">Лозинский</option><option value="ru_mina">Мин</option>';
-    if (!isPreface) opts += '<option value="en_cary">Cary (EN)</option><option value="it_original">Оригинал (IT)</option>';
+    let opts = '<option value="ru_lozinsky">' + t('lozinsky') + '</option><option value="ru_mina">' + t('min') + '</option>';
+    if (!isPreface) opts += '<option value="en_cary">Cary (EN)</option><option value="it_original">' + t('original') + '</option>';
     bsel.innerHTML = opts;
     bsel.value = (isPreface && !['ru_lozinsky', 'ru_mina'].includes(S.textBook)) ? 'ru_lozinsky' : S.textBook;
   }
@@ -517,7 +537,7 @@ function updateToolbarControls(isPreface) {
   if (nf) {
     nf.value = S.notesFilter;
     const grp = nf.closest('.tb-ctl');
-    if (grp) grp.classList.toggle('tb-hidden', isPreface);
+    if (grp) grp.classList.toggle('tb-hidden', isPreface || !S.showNotes);
   }
 }
 
@@ -547,6 +567,15 @@ function toggleIllustrations(show) {
   reloadAll();
 }
 
+function toggleNotes(show) {
+  S.showNotes = show;
+  localStorage.setItem('showNotes', show ? 'on' : 'off');
+  const nb = $('#notes-btn');
+  if (nb) { nb.classList.toggle('active', show); nb.style.opacity = show ? '1' : '0.4'; }
+  render();
+  reloadAll();
+}
+
 // ============ Load content ============
 async function loadPane(idx) {
   const body = document.getElementById('pb-' + idx);
@@ -567,7 +596,7 @@ async function loadPane(idx) {
     } else if (idx === PANE_NOTES) {
       // Notes pane: all books combined
       if (gn === 0) {
-        html = '<div class="empty-state">Примечания отсутствуют для предисловий</div>';
+        html = '<div class="empty-state">' + t('noNotesPreface') + '</div>';
       } else {
         const result = await loadAllNotes(gn);
         html = renderCombinedNotes(result);
@@ -579,15 +608,15 @@ async function loadPane(idx) {
         if (d.images && d.images.length > 0) {
           html = renderIllustrations(d);
         } else {
-          html = '<div class="empty-state">Нет иллюстраций для этой песни</div>';
+          html = '<div class="empty-state">' + t('noIllusCanto') + '</div>';
         }
       } catch(e) {
-        html = '<div class="empty-state">Иллюстрации недоступны</div>';
+        html = '<div class="empty-state">' + t('noIllus') + '</div>';
       }
     }
     body.innerHTML = html;
   } catch(e) {
-    body.innerHTML = '<div class="empty-state">Ошибка: ' + esc(e.message) + '</div>';
+    body.innerHTML = '<div class="empty-state">' + t('errPrefix') + esc(e.message) + '</div>';
   }
 
   const key = 'sc-' + idx + '-' + S.currentGlobalCanto;
@@ -693,13 +722,12 @@ async function loadAllNotes(gn) {
 }
 
 function renderText(data, allNotedLines) {
-  if (!data.lines || !data.lines.length) return '<div class="empty-state">Нет текста</div>';
-  const names = { Inferno:'Ад', Purgatorio:'Чистилище', Paradiso:'Рай', preface:'Предисловие' };
+  if (!data.lines || !data.lines.length) return '<div class="empty-state">' + t('noText') + '</div>';
 
   const isPreface = data.section === 'preface';
   let h = '<div class="section-header">' +
-    (isPreface ? data.title : (names[data.section] || data.section) + ' &mdash; Песнь ' + data.number) +
-    '<span class="section-subtitle">' + data.lines.length + ' строк</span>' +
+    (isPreface ? data.title : sectionName(data.section) + ' &mdash; ' + t('canto') + data.number) +
+    '<span class="section-subtitle">' + data.lines.length + t('linesSuffix') + '</span>' +
     '</div>';
   h += data.lines.map(l => {
     let markers = '';
@@ -724,7 +752,7 @@ function renderCombinedNotes(result) {
   const filtered = S.notesFilter === 'all'
     ? sources
     : sources.filter(s => s.bookId === S.notesFilter);
-  if (!filtered || filtered.length === 0) return '<div class="empty-state">Нет примечаний</div>';
+  if (!filtered || filtered.length === 0) return '<div class="empty-state">' + t('noNotes') + '</div>';
 
   // Flatten all notes with source info, sort by line number
   const flat = [];
@@ -737,17 +765,16 @@ function renderCombinedNotes(result) {
   flat.sort((a, b) => a._line - b._line || a._bookId.localeCompare(b._bookId));
 
   const totalCount = flat.length;
-  const names = { Inferno:'Ад', Purgatorio:'Чистилище', Paradiso:'Рай' };
 
   let h = '<div class="section-header">' +
-    (names[section] || section) + ' &mdash; Примечания' +
-    '<span class="section-subtitle">' + totalCount + ' прим. (' + filtered.length + ' источника)</span>' +
+    sectionName(section) + ' &mdash; ' + t('notesTitle') +
+    '<span class="section-subtitle">' + totalCount + t('notesSubA') + filtered.length + t('notesSubB') + '</span>' +
     '</div>';
 
   let prevLine = -1;
   flat.forEach(n => {
     if (n._line !== prevLine && n._line > 0) {
-      h += '<div class="note-line-sep" data-line="' + n._line + '">Строка ' + n._line + '</div>';
+      h += '<div class="note-line-sep" data-line="' + n._line + '">' + t('linePrefix') + n._line + '</div>';
       prevLine = n._line;
     }
     const ref = n.ref ? '<span class="note-ref" style="color:' + n._color + '">' + n.ref + '.</span> ' : '';
@@ -765,13 +792,13 @@ function renderIllustrations(data) {
   const names = { Inferno:'Hell', Purgatorio:'Purgatory', Paradiso:'Paradise' };
   let h = '<div class="section-header">' +
     (names[data.section] || data.section) + ' &mdash; Canto ' + data.number + ' &mdash; Doré' +
-    '<span class="section-subtitle">' + data.images.length + ' иллюстраций</span>' +
+    '<span class="section-subtitle">' + data.images.length + t('illusSuffix') + '</span>' +
     '</div>';
   h += '<div class="illustration-list">';
   h += data.images.map(src =>
     '<div class="illustration">' +
       '<img src="' + src + '" alt="Doré" loading="lazy" style="max-width:100%;height:auto;display:block;margin:12px auto;border-radius:4px;box-shadow:0 2px 8px rgba(0,0,0,0.1)"' +
-      ' onerror="this.outerHTML=\'<div class=empty-state style=padding:24px>Изображение недоступно</div>\'">' +
+      ' onerror="this.outerHTML=\'<div class=empty-state style=padding:24px>' + t('imgUnavailable') + '</div>\'">' +
     '</div>'
   ).join('');
   h += '</div>';
@@ -1015,6 +1042,8 @@ document.addEventListener('keydown', e => {
 $('#illus-btn').addEventListener('click', () => {
   toggleIllustrations(!S.showIllustrations);
 });
+$('#notes-btn').addEventListener('click', () => toggleNotes(!S.showNotes));
+$('#lang-btn').addEventListener('click', toggleLang);
 
 // ============ Fullscreen ============
 function isStandalone() {
@@ -1063,11 +1092,12 @@ let paneScrollLockUntil = 0;
 let stableW = window.innerWidth, stableH = window.innerHeight;
 const carouselMQ = window.matchMedia('(max-width: 900px), (max-width: 1024px) and (orientation: portrait)');
 function inCarousel() { return carouselMQ.matches; }
+function paneOrder() { const o = ['text']; if (S.showNotes) o.push('notes'); if (S.showIllustrations) o.push('illustrations'); return o; }
 function updateToolbarPane() {
   const tb = document.getElementById('toolbar');
   if (!tb) return;
   tb.classList.toggle('carousel', inCarousel());
-  tb.dataset.activePane = paneIndex;
+  tb.dataset.activePane = paneOrder()[paneIndex] || 'text';
 }
 const panesEl = $('#panes');
 panesEl.addEventListener('scroll', () => {
