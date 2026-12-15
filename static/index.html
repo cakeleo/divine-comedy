@@ -86,6 +86,16 @@ html, body { height: 100%; font-family: var(--font-base); background: var(--bg);
 #fs-btn .fs-shrink { display: none; }
 #fs-btn.active .fs-shrink { display: block; }
 #fs-btn.active .fs-expand { display: none; }
+#toolbar .tb-ctl { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; }
+#toolbar .ctl-label { font-size: 11px; font-weight: bold; text-transform: uppercase; letter-spacing: 1px; color: var(--accent-light); white-space: nowrap; }
+#toolbar .tb-ctl select { min-width: 0; }
+#toolbar .tb-ctl.tb-hidden { display: none !important; }
+#toolbar.carousel .ctl-label { display: none; }
+#toolbar.carousel[data-active-pane="1"] .tb-ctl[data-ctl="text"],
+#toolbar.carousel[data-active-pane="2"] .tb-ctl[data-ctl="text"],
+#toolbar.carousel[data-active-pane="0"] .tb-ctl[data-ctl="notes"],
+#toolbar.carousel[data-active-pane="2"] .tb-ctl[data-ctl="notes"] { display: none; }
+@media (max-width: 1150px) { #toolbar .app-title { display: none; } }
 
 /* --- Panes --- */
 #panes { display: flex; flex: 1; overflow-y: hidden; min-height: 0; overscroll-behavior: none; }
@@ -105,34 +115,6 @@ html, body { height: 100%; font-family: var(--font-base); background: var(--bg);
   content: ''; position: absolute; left: -2px; right: -2px; top: 0; bottom: 0;
 }
 .resize-handle:hover, .resize-handle.active { background: var(--accent-light); }
-
-/* --- Pane header --- */
-.pane-header {
-  display: flex; align-items: center; gap: 4px; flex-wrap: wrap;
-  padding: 4px 6px; background: var(--header-bg); border-bottom: 1px solid var(--border);
-  flex-shrink: 0; min-height: 32px; user-select: none;
-}
-.pane-type-label {
-  font-size: 13px; font-weight: bold; text-transform: uppercase;
-  letter-spacing: 1px; color: var(--accent); white-space: nowrap;
-}
-.pane-book-select {
-  background: var(--input-bg); color: var(--text); border: 1px solid var(--input-border);
-  padding: 2px 4px; border-radius: 3px; font-size: 13px; font-family: inherit; min-width: 100px; flex-shrink: 0;
-}
-.pane-book-select:disabled { opacity: 0.4; }
-
-.notes-filter-select {
-  background: var(--input-bg); color: var(--text); border: 1px solid var(--input-border);
-  padding: 2px 6px; border-radius: 3px; font-size: 13px; font-family: inherit; margin-left: 8px; flex-shrink: 0;
-  min-width: 90px;
-}
-
-.pane-close-btn {
-  background: none; border: none; color: var(--muted); font-size: 20px;
-  cursor: pointer; padding: 0 4px; line-height: 1; font-family: inherit; margin-left: auto;
-}
-.pane-close-btn:hover { color: #a04040; }
 
 /* --- Pane body --- */
 .pane-body {
@@ -230,10 +212,6 @@ body.bionic .bionic-bold { font-weight: 700; }
 }
 
 /* --- Pane labels --- */
-.pane-label {
-  font-size: 14px; font-weight: bold; text-transform: uppercase;
-  letter-spacing: 1px; color: var(--accent); white-space: nowrap;
-}
 .pane-hint { font-size: 12px; color: var(--muted); margin-left: 6px; }
 
 /* --- Note source headers --- */
@@ -291,10 +269,6 @@ body.bionic .bionic-bold { font-weight: 700; }
 
   .pane-body { padding: 12px 14px 12px 10px; }
 
-  .pane-header { padding: 6px 8px; gap: 4px; }
-  .pane-book-select { padding: 5px 6px; font-size: 15px; min-width: 80px; }
-  .notes-filter-select { padding: 5px 6px; font-size: 15px; min-width: 70px; margin-left: 4px; }
-
   .text-line .line-text { font-size: var(--font-size); }
 
   #mobile-pane-nav { display: flex; }
@@ -325,8 +299,8 @@ body.bionic .bionic-bold { font-weight: 700; }
   .resize-handle { display: none !important; }
   #toolbar select, #toolbar button { min-height: 46px; touch-action: manipulation; }
   #toolbar .icon-btn, #toolbar .nav-btn { width: 46px; height: 46px; }
-  #toolbar select, #toolbar .icon-btn, #toolbar .nav-btn, .pane-book-select, .notes-filter-select { font-size: 16px; }
-  .pane-close-btn, #lightbox button { touch-action: manipulation; }
+  #toolbar select, #toolbar .icon-btn, #toolbar .nav-btn { font-size: 16px; }
+  #lightbox button { touch-action: manipulation; }
 }
 </style>
 </head>
@@ -338,6 +312,9 @@ body.bionic .bionic-bold { font-weight: 700; }
     <button class="nav-btn secondary" id="prev-btn" title="Пред. песнь (Alt+←)"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
     <select id="canto-select"></select>
     <button class="nav-btn secondary" id="next-btn" title="След. песнь (Alt+→)"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
+    <span class="sep"></span>
+    <span class="tb-ctl" data-ctl="text"><span class="ctl-label">Текст</span><select id="book-select" title="Перевод"></select></span>
+    <span class="tb-ctl" data-ctl="notes"><span class="ctl-label">Прим.</span><select id="notes-filter" title="Фильтр примечаний"><option value="all">Все</option><option value="ru_lozinsky">Лозинский</option><option value="ru_mina">Мин</option></select></span>
     <span class="sep"></span>
     <button class="icon-btn" id="bionic-btn" title="Bionic reading"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 12h9a4 4 0 0 1 0 8H7a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h7a4 4 0 0 1 0 8"/></svg></button>
     <select class="small" id="size-select">
@@ -502,18 +479,6 @@ function render() {
 
   // Pane 0: Text
   h += '<div class="pane" data-pane="0">' +
-    '<div class="pane-header">' +
-      '<span class="pane-label">Текст</span>' +
-      '<select class="pane-book-select" onchange="setTextBook(this.value)">' +
-        (isPreface
-          ? '<option value="ru_lozinsky"' + (S.textBook === 'ru_lozinsky' ? ' selected' : '') + '>Лозинский</option>' +
-            '<option value="ru_mina"' + (S.textBook === 'ru_mina' ? ' selected' : '') + '>Мин</option>'
-          : '<option value="ru_lozinsky"' + (S.textBook === 'ru_lozinsky' ? ' selected' : '') + '>Лозинский</option>' +
-            '<option value="ru_mina"' + (S.textBook === 'ru_mina' ? ' selected' : '') + '>Мин</option>' +
-            '<option value="en_cary"' + (S.textBook === 'en_cary' ? ' selected' : '') + '>Cary (EN)</option>' +
-            '<option value="it_original"' + (S.textBook === 'it_original' ? ' selected' : '') + '>Оригинал (IT)</option>') +
-      '</select>' +
-    '</div>' +
     '<div class="pane-body" id="pb-0"><div class="loading">…</div></div>' +
   '</div>\n';
 
@@ -521,15 +486,6 @@ function render() {
 
   // Pane 1: Notes (all books combined)
   h += '<div class="pane" data-pane="1">' +
-    '<div class="pane-header">' +
-      '<span class="pane-label">Примечания</span>' +
-      (isPreface ? '' :
-        '<select class="notes-filter-select" onchange="setNotesFilter(this.value)">' +
-          '<option value="all"' + (S.notesFilter === 'all' ? ' selected' : '') + '>Все</option>' +
-          '<option value="ru_lozinsky"' + (S.notesFilter === 'ru_lozinsky' ? ' selected' : '') + '>Лозинский</option>' +
-          '<option value="ru_mina"' + (S.notesFilter === 'ru_mina' ? ' selected' : '') + '>Мин</option>' +
-        '</select>') +
-    '</div>' +
     '<div class="pane-body" id="pb-1"><div class="loading">…</div></div>' +
   '</div>\n';
 
@@ -537,26 +493,38 @@ function render() {
   if (S.showIllustrations) {
     h += '<div class="resize-handle" data-idx="1"></div>';
     h += '<div class="pane" data-pane="2">' +
-      '<div class="pane-header">' +
-        '<span class="pane-label">Иллюстрации</span>' +
-        '<span class="pane-type-label">Doré</span>' +
-        '<button class="pane-close-btn" onclick="toggleIllustrations(false)" title="Скрыть иллюстрации">×</button>' +
-      '</div>' +
       '<div class="pane-body" id="pb-2"><div class="loading">…</div></div>' +
     '</div>';
   }
 
   panesEl.innerHTML = h;
+  updateToolbarControls(isPreface);
 
   initResize();
   requestAnimationFrame(realignPanes);
   setTimeout(realignPanes, 120);
 }
 
+function updateToolbarControls(isPreface) {
+  const bsel = document.getElementById('book-select');
+  if (bsel) {
+    let opts = '<option value="ru_lozinsky">Лозинский</option><option value="ru_mina">Мин</option>';
+    if (!isPreface) opts += '<option value="en_cary">Cary (EN)</option><option value="it_original">Оригинал (IT)</option>';
+    bsel.innerHTML = opts;
+    bsel.value = (isPreface && !['ru_lozinsky', 'ru_mina'].includes(S.textBook)) ? 'ru_lozinsky' : S.textBook;
+  }
+  const nf = document.getElementById('notes-filter');
+  if (nf) {
+    nf.value = S.notesFilter;
+    const grp = nf.closest('.tb-ctl');
+    if (grp) grp.classList.toggle('tb-hidden', isPreface);
+  }
+}
+
 function setTextBook(bookId) {
   S.textBook = bookId;
   localStorage.setItem('textBook', bookId);
-  const sel = document.querySelector('.pane[data-pane="0"] .pane-book-select');
+  const sel = document.getElementById('book-select');
   if (sel) sel.value = bookId;
   loadPane(PANE_TEXT);
 }
@@ -993,6 +961,14 @@ document.addEventListener('click', e => {
 });
 
 // ============ Settings ============
+$('#book-select').addEventListener('change', function() {
+  setTextBook(this.value);
+});
+
+$('#notes-filter').addEventListener('change', function() {
+  setNotesFilter(this.value);
+});
+
 $('#bionic-btn').addEventListener('click', () => {
   S.bionic = !S.bionic;
   localStorage.setItem('bionic', S.bionic ? 'on' : 'off');
@@ -1087,10 +1063,17 @@ let paneScrollLockUntil = 0;
 let stableW = window.innerWidth, stableH = window.innerHeight;
 const carouselMQ = window.matchMedia('(max-width: 900px), (max-width: 1024px) and (orientation: portrait)');
 function inCarousel() { return carouselMQ.matches; }
+function updateToolbarPane() {
+  const tb = document.getElementById('toolbar');
+  if (!tb) return;
+  tb.classList.toggle('carousel', inCarousel());
+  tb.dataset.activePane = paneIndex;
+}
 const panesEl = $('#panes');
 panesEl.addEventListener('scroll', () => {
   if (inCarousel() && Date.now() >= paneScrollLockUntil && window.innerWidth === stableW && window.innerHeight === stableH) {
     paneIndex = Math.round(panesEl.scrollLeft / Math.max(1, panesEl.clientWidth));
+    updateToolbarPane();
   }
 }, { passive: true });
 
@@ -1098,6 +1081,7 @@ function realignPanes() {
   const p = document.getElementById('panes');
   stableW = window.innerWidth;
   stableH = window.innerHeight;
+  updateToolbarPane();
   if (!inCarousel()) return;
   const count = p.querySelectorAll('.pane').length;
   paneIndex = Math.max(0, Math.min(paneIndex, Math.max(0, count - 1)));
@@ -1107,6 +1091,7 @@ function realignPanes() {
   p.scrollLeft = paneIndex * p.clientWidth;
   p.style.scrollBehavior = old;
   paneScrollLockUntil = Date.now() + 400;
+  updateToolbarPane();
 }
 
 let viewportResizeTimer;
@@ -1129,6 +1114,7 @@ if (carouselMQ.addEventListener) {
   carouselMQ.addEventListener('change', schedulePaneRealign);
 }
 
+updateToolbarPane();
 updateFsVisibility();
 init();
 </script>
