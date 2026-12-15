@@ -53,15 +53,17 @@ body.size-md  { --font-size: 21px; --note-font-size: 17px; }
 body.size-lg  { --font-size: 23px; --note-font-size: 20px; }
 body.size-xl  { --font-size: 25px; --note-font-size: 22px; }
 
-html, body { height: 100%; font-family: var(--font-base); background: var(--bg); color: var(--text); overflow: hidden; }
+html, body { height: 100%; font-family: var(--font-base); background: var(--bg); color: var(--text); overflow: hidden; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; overscroll-behavior: none; }
 
-#app { display: flex; flex-direction: column; height: 100vh; }
+#app { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
 
 /* --- Toolbar --- */
 #toolbar {
   display: flex; align-items: center; gap: 8px;
-  padding: 6px 14px; background: var(--toolbar-bg); border-bottom: 1px solid var(--toolbar-border);
-  padding-top: env(safe-area-inset-top);
+  padding: 6px 14px; background: var(--toolbar-bg); border-top: 1px solid var(--toolbar-border);
+  padding-bottom: calc(6px + env(safe-area-inset-bottom));
+  padding-left: max(14px, env(safe-area-inset-left));
+  padding-right: max(14px, env(safe-area-inset-right));
   flex-shrink: 0; user-select: none; z-index: 10; font-size: 15px;
 }
 #toolbar select, #toolbar button {
@@ -80,7 +82,7 @@ html, body { height: 100%; font-family: var(--font-base); background: var(--bg);
 #toolbar .icon-btn:hover { border-color: var(--accent-light); }
 
 /* --- Panes --- */
-#panes { display: flex; flex: 1; overflow-y: hidden; }
+#panes { display: flex; flex: 1; overflow-y: hidden; min-height: 0; overscroll-behavior: none; }
 
 .pane {
   display: flex; flex-direction: column;
@@ -190,13 +192,13 @@ body.bionic .bionic-bold { font-weight: 700; }
 }
 #lightbox.open { display: flex; }
 #lightbox .lb-close {
-  position: absolute; top: 16px; right: 24px;
+  position: absolute; top: calc(16px + env(safe-area-inset-top)); right: calc(24px + env(safe-area-inset-right));
   background: none; border: none; color: #d9d4c8; font-size: 32px;
   cursor: pointer; z-index: 10; line-height: 1;
 }
 #lightbox .lb-close:hover { color: #fff; }
 #lightbox .lb-zoom-ctrl {
-  position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%);
+  position: absolute; bottom: calc(20px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%);
   display: flex; gap: 12px; align-items: center; z-index: 10;
 }
 #lightbox .lb-zoom-ctrl button {
@@ -216,6 +218,7 @@ body.bionic .bionic-bold { font-weight: 700; }
 }
 #lightbox .lb-img-wrap img {
   display: block; max-width: 100%; max-height: 82vh;
+  max-height: 82dvh;
   transform-origin: center center; transition: transform 0.08s ease-out;
   cursor: zoom-in;
 }
@@ -249,6 +252,9 @@ body.bionic .bionic-bold { font-weight: 700; }
 @media (max-width: 800px) {
   #toolbar {
     flex-wrap: nowrap; gap: 5px; padding: 5px 8px; overflow-x: auto;
+    padding-bottom: calc(5px + env(safe-area-inset-bottom));
+    padding-left: max(8px, env(safe-area-inset-left));
+    padding-right: max(8px, env(safe-area-inset-right));
   }
   #toolbar .app-title { display: none; }
   #toolbar select { font-size: 15px; min-width: 90px; padding: 5px 6px; }
@@ -271,7 +277,7 @@ body.bionic .bionic-bold { font-weight: 700; }
 
   .pane {
     flex: 0 0 100% !important;
-    min-width: 100vw !important;
+    min-width: 100% !important;
     scroll-snap-align: start;
     border-right: 2px solid var(--border);
   }
@@ -282,15 +288,16 @@ body.bionic .bionic-bold { font-weight: 700; }
 
   .pane-header { padding: 6px 8px; gap: 4px; }
   .pane-book-select { padding: 5px 6px; font-size: 15px; min-width: 80px; }
+  .notes-filter-select { padding: 5px 6px; font-size: 15px; min-width: 70px; margin-left: 4px; }
 
   .text-line .line-text { font-size: var(--font-size); }
+
+  #mobile-pane-nav { display: flex; }
 }
 
 @media (max-width: 700px) {
   #toolbar { flex-wrap: wrap; gap: 4px; }
   #toolbar select { min-width: 120px; }
-  .pane { min-width: 140px; }
-  .text-line .line-text { font-size: 21px; }
 }
 #mobile-pane-nav .mobile-pane-arrow {
   background: var(--toolbar-input-bg); border: 1px solid var(--toolbar-input-border);
@@ -309,52 +316,17 @@ body.bionic .bionic-bold { font-weight: 700; }
 }
 #mobile-pane-nav .mobile-pane-dot.active { background: var(--accent-light); }
 
-@media (max-width: 800px) {
-  #toolbar {
-    flex-wrap: nowrap; gap: 5px; padding: 5px 8px; overflow-x: auto;
-  }
-  #toolbar .app-title { display: none; }
-  #toolbar select { font-size: 15px; min-width: 90px; padding: 5px 6px; }
-  #toolbar .icon-btn, #toolbar .nav-btn {
-    font-size: 22px; padding: 5px 10px; min-width: 36px; min-height: 36px;
-    display: flex; align-items: center; justify-content: center;
-  }
-  #toolbar .add-btn { font-size: 15px; padding: 5px 10px; white-space: nowrap; }
-  #toolbar .sep { margin: 0 2px; }
-
-  #panes {
-    overflow-x: auto; overflow-y: hidden;
-    scroll-snap-type: x mandatory;
-    -webkit-overflow-scrolling: touch;
-    scroll-behavior: smooth;
-  }
-  #panes::-webkit-scrollbar { height: 4px; }
-  #panes::-webkit-scrollbar-track { background: transparent; }
-  #panes::-webkit-scrollbar-thumb { background: var(--scrollbar-thumb); border-radius: 2px; }
-
-  .pane {
-    flex: 0 0 100% !important;
-    min-width: 100vw !important;
-    scroll-snap-align: start;
-    border-right: 2px solid var(--border);
-  }
-
+@media (pointer: coarse) {
   .resize-handle { display: none !important; }
-
-  .pane-body { padding: 12px 14px 12px 10px; }
-
-  .pane-header { padding: 6px 8px; gap: 4px; }
-  .pane-book-select { padding: 5px 6px; font-size: 15px; min-width: 80px; }
-  .notes-filter-select { padding: 5px 6px; font-size: 15px; min-width: 70px; margin-left: 4px; }
-
-  .text-line .line-text { font-size: var(--font-size); }
-
-  #mobile-pane-nav { display: flex; }
+  #toolbar select, #toolbar button { min-height: 40px; touch-action: manipulation; }
+  #toolbar select, #toolbar .icon-btn, #toolbar .nav-btn, .pane-book-select, .notes-filter-select { font-size: 16px; }
+  .pane-close-btn, #lightbox button { touch-action: manipulation; }
 }
 </style>
 </head>
 <body>
 <div id="app">
+  <div id="panes"></div>
   <div id="toolbar">
     <span class="app-title">Divina Commedia</span>
     <button class="nav-btn secondary" id="prev-btn" title="Пред. песнь (Alt+←)">◀</button>
@@ -372,7 +344,6 @@ body.bionic .bionic-bold { font-weight: 700; }
     <button class="icon-btn" id="illus-btn" title="Показать/скрыть иллюстрации">🖼</button>
     <button class="icon-btn" id="fs-btn" title="Полный экран" style="margin-left:auto">⛶</button>
   </div>
-  <div id="panes"></div>
 </div>
 
 <div id="lightbox">
@@ -572,6 +543,8 @@ function render() {
   panesEl.innerHTML = h;
 
   initResize();
+  requestAnimationFrame(realignPanes);
+  setTimeout(realignPanes, 120);
 }
 
 function setTextBook(bookId) {
@@ -1062,6 +1035,22 @@ $('#illus-btn').addEventListener('click', () => {
 });
 
 // ============ Fullscreen ============
+function isStandalone() {
+  return window.navigator.standalone === true
+    || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
+}
+
+function updateFsVisibility() {
+  const btn = document.getElementById('fs-btn');
+  if (!btn) return;
+  btn.style.display = isStandalone() ? 'none' : '';
+}
+
+const standaloneMediaQuery = window.matchMedia('(display-mode: standalone)');
+if (standaloneMediaQuery.addEventListener) {
+  standaloneMediaQuery.addEventListener('change', updateFsVisibility);
+}
+
 $('#fs-btn').addEventListener('click', () => {
   const fsEl = document.fullscreenElement
     || document.webkitFullscreenElement;
@@ -1087,6 +1076,42 @@ function updateFsBtn() {
   if (btn) btn.classList.toggle('active', active);
 }
 
+let paneIndex = 0;
+const panesEl = $('#panes');
+panesEl.addEventListener('scroll', () => {
+  if (window.innerWidth <= 800) {
+    paneIndex = Math.round(panesEl.scrollLeft / Math.max(1, panesEl.clientWidth));
+  }
+}, { passive: true });
+
+function realignPanes() {
+  const p = document.getElementById('panes');
+  if (window.innerWidth > 800) return;
+  const count = p.querySelectorAll('.pane').length;
+  paneIndex = Math.max(0, Math.min(paneIndex, Math.max(0, count - 1)));
+  const old = p.style.scrollBehavior;
+  p.style.scrollBehavior = 'auto';
+  p.scrollLeft = paneIndex * p.clientWidth;
+  p.style.scrollBehavior = old;
+}
+
+let viewportResizeTimer;
+function schedulePaneRealign() {
+  clearTimeout(viewportResizeTimer);
+  viewportResizeTimer = setTimeout(() => {
+    realignPanes();
+    requestAnimationFrame(realignPanes);
+    setTimeout(realignPanes, 300);
+  }, 100);
+}
+
+window.addEventListener('resize', schedulePaneRealign);
+window.addEventListener('orientationchange', schedulePaneRealign);
+if (window.visualViewport) {
+  window.visualViewport.addEventListener('resize', schedulePaneRealign);
+}
+
+updateFsVisibility();
 init();
 </script>
 </body>
