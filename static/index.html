@@ -1028,7 +1028,7 @@ document.addEventListener('keydown', e => {
   } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
     const pb = document.getElementById('pb-0');
     if (pb) {
-      const amount = pb.clientHeight * 0.8;
+      const amount = pb.clientHeight * 0.4;
       const max = pb.scrollHeight - pb.clientHeight;
       let next = pb.scrollTop + (e.key === 'ArrowDown' ? amount : -amount);
       if (next < 0) next = 0;
